@@ -6,8 +6,6 @@
 
 [![codecov](https://codecov.io/gh/mikaelvesavuori/mikrohash/graph/badge.svg?token=02721R3RGK)](https://codecov.io/gh/mikaelvesavuori/mikrohash)
 
-[![Maintainability](https://api.codeclimate.com/v1/badges/a3f5bfabb00f8dc33142/maintainability)](https://codeclimate.com/github/mikaelvesavuori/mikrohash/maintainability)
-
 Why wouldn't you just write your own hashing utility? You could! Node.js already has tools for this (which MikroHash uses), but for some of us it's not crystal-clear how they work or how to get around somewhat opaque cases. The goal of MikroHash is simply to ease your life so you have to deal with less frustration when you need hashing.
 
 - Dead easy
@@ -15,6 +13,8 @@ Why wouldn't you just write your own hashing utility? You could! Node.js already
 - Tiny (~0.63 KB gzipped)
 - Zero dependencies
 - Has 100% test coverage
+
+Requires Node.js 20 or later.
 
 ## Usage
 
@@ -33,7 +33,7 @@ mikroHash.hash('hello world', 32); // Use custom length (32) and default encodin
 mikroHash.setEncoding('hex'); // Switch to hex encoding
 mikroHash.hash('hello world'); // Now it uses hex encoding and default length
 mikroHash.setLength(10); // Use another value for future hashes
-mikroHash,hash('hello world') // Will be a 10-character hash
+mikroHash.hash('hello world') // Will be a 10-character hash
 
 const customHash = new MikroHash({ length: 32, encoding: 'hex' }); // Initialize with the values you need
 customHash.hash('hello world');
@@ -58,6 +58,25 @@ While SHA-256 is used for hashing, the output hashes always have a maximum lengt
 - `binary`: 32
 
 The default length is **16**.
+
+## Errors
+
+Errors are exported from the package root and carry useful names for `catch` clauses:
+
+```typescript
+import { MikroHash, InvalidEncodingError, LengthNotWithinBoundsError } from 'mikrohash';
+
+try {
+  new MikroHash().hash('hello world', 128);
+} catch (error) {
+  if (error instanceof LengthNotWithinBoundsError) {
+    // Handle an out-of-bounds length
+  }
+}
+```
+
+- `LengthNotWithinBoundsError` — thrown when a length is not an integer within the valid range for the current encoding
+- `InvalidEncodingError` — thrown when an unknown encoding is provided
 
 ## License
 

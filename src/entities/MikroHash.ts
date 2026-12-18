@@ -1,8 +1,18 @@
-import { createHash } from 'crypto';
+import { createHash } from 'node:crypto';
 
 import { Encoding, MikroHashOptions } from '../interfaces/index.js';
 
 import { InvalidEncodingError, LengthNotWithinBoundsError } from '../errors/errors.js';
+
+const VALID_ENCODINGS: readonly Encoding[] = ['base64', 'base64url', 'hex', 'binary'];
+
+// The maximum number of characters SHA-256 can generate per encoding.
+const MAX_LENGTHS: Record<Encoding, number> = {
+  binary: 32,
+  hex: 64,
+  base64: 44,
+  base64url: 44
+};
 
 /**
  * @description Hash strings using the SHA-256 algorithm.
@@ -17,11 +27,10 @@ export class MikroHash {
   private length: number = 16;
   private encoding: Encoding = 'base64url';
 
-  private readonly validEncodings = ['base64', 'base64url', 'hex', 'binary'];
-
   constructor(options?: MikroHashOptions) {
-    if (options?.length) this.setLength(options.length);
+    // Set the encoding first so length validation runs against the correct maximum.
     if (options?.encoding) this.setEncoding(options.encoding);
+    if (options?.length !== undefined) this.setLength(options.length);
   }
 
   /**
@@ -36,11 +45,11 @@ export class MikroHash {
    * mikroHash.setEncoding('hex'); // Switch to hex encoding
    * mikroHash.hash('hello world'); // Now it uses hex encoding and default length
    */
-  public hash(value: string, hashLength?: number) {
-    const length = hashLength || this.length;
+  public hash(value: string, hashLength?: number): string | Buffer {
+    const length = hashLength ?? this.length;
     const maxLength = this.getMaxLength();
 
-    if (length > maxLength) throw new LengthNotWithinBoundsError(maxLength);
+    this.validateLength(length, maxLength);
 
     const hash = createHash('sha256').update(value);
 
@@ -50,17 +59,23 @@ export class MikroHash {
   }
 
   private getMaxLength() {
-    return this.encoding === 'binary' ? 32 : this.encoding === 'hex' ? 64 : 44;
+    return MAX_LENGTHS[this.encoding];
+  }
+
+  private validateLength(length: number, maxLength: number) {
+    if (!Number.isInteger(length) || length < 1 || length > maxLength) {
+      throw new LengthNotWithinBoundsError(maxLength);
+    }
   }
 
   /**
    * @description Set the default length of hashes.
-   * Must be between 1 and 64.
+   * Must be an integer between 1 and the maximum length for the current encoding
+   * (44 for base64/base64url, 64 for hex, 32 for binary).
    */
   public setLength(length: number) {
     const maxLength = this.getMaxLength();
-    if (length < 1) throw new LengthNotWithinBoundsError(maxLength);
-    if (length > 64) throw new LengthNotWithinBoundsError(maxLength);
+    this.validateLength(length, maxLength);
 
     this.length = length;
   }
@@ -77,7 +92,7 @@ export class MikroHash {
    * mikroHash.setEncoding('binary'); // Can also be changed post-initialization
    */
   public setEncoding(encoding: Encoding) {
-    if (!this.validEncodings.includes(encoding)) throw new InvalidEncodingError(encoding);
+    if (!VALID_ENCODINGS.includes(encoding)) throw new InvalidEncodingError(encoding);
 
     this.encoding = encoding;
   }

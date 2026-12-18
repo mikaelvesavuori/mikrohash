@@ -1,7 +1,6 @@
 import { test, describe, expect } from 'vitest';
 
-import { MikroHash } from '../src/index.js';
-import { InvalidEncodingError, LengthNotWithinBoundsError } from '../src/errors/errors.js';
+import { MikroHash, InvalidEncodingError, LengthNotWithinBoundsError } from '../src/index.js';
 
 const id = 'abc123';
 
@@ -11,12 +10,24 @@ describe('Initialization', () => {
     expect(mikrohash).toBeInstanceOf(MikroHash);
   });
 
-  test('It should create a new with provided options', () => {
+  test('It should create a new instance with provided options', () => {
     const mikrohash = new MikroHash({ length: 12, encoding: 'hex' });
-    // @ts-ignore
+    // @ts-expect-error Accessing private field to assert internal state
     expect(mikrohash.length).toBe(12);
-    // @ts-ignore
+    // @ts-expect-error Accessing private field to assert internal state
     expect(mikrohash.encoding).toBe('hex');
+  });
+
+  test('It should validate length against the provided encoding, not the default one', () => {
+    // Regression test: encoding must be applied before length validation
+    expect(() => new MikroHash({ length: 64, encoding: 'hex' })).not.toThrow();
+    expect(() => new MikroHash({ length: 50, encoding: 'hex' }).hash(id)).not.toThrow();
+  });
+
+  test('It should reject a too-large length even when a wider encoding is provided', () => {
+    expect(() => new MikroHash({ length: 65, encoding: 'hex' })).toThrowError(
+      LengthNotWithinBoundsError
+    );
   });
 });
 
@@ -25,8 +36,32 @@ describe('Hash length', () => {
     expect(() => new MikroHash().setLength(0)).toThrowError(LengthNotWithinBoundsError);
   });
 
-  test('It should use no more than 64 characters in length', () => {
-    expect(() => new MikroHash().setLength(65)).toThrowError(LengthNotWithinBoundsError);
+  test('It should use no more than 64 characters in length for hex encoding', () => {
+    expect(() => new MikroHash({ encoding: 'hex' }).setLength(65)).toThrowError(
+      LengthNotWithinBoundsError
+    );
+  });
+
+  test('It should reject non-integer lengths', () => {
+    expect(() => new MikroHash().setLength(2.5)).toThrowError(LengthNotWithinBoundsError);
+    expect(() => new MikroHash().hash(id, 2.5)).toThrowError(LengthNotWithinBoundsError);
+  });
+
+  test('It should reject NaN lengths', () => {
+    expect(() => new MikroHash().setLength(NaN)).toThrowError(LengthNotWithinBoundsError);
+    expect(() => new MikroHash().hash(id, NaN)).toThrowError(LengthNotWithinBoundsError);
+  });
+
+  test('It should reject negative hashLength arguments', () => {
+    expect(() => new MikroHash().hash(id, -5)).toThrowError(LengthNotWithinBoundsError);
+  });
+
+  test('It should reject a hashLength of 0 instead of silently using the default', () => {
+    expect(() => new MikroHash().hash(id, 0)).toThrowError(LengthNotWithinBoundsError);
+  });
+
+  test('It should support an explicit hashLength of 1', () => {
+    expect(new MikroHash().hash(id, 1)).toHaveLength(1);
   });
 
   test('It should set the default length', () => {
@@ -41,7 +76,7 @@ describe('Hash length', () => {
     expect(hash.length).toBe(16);
   });
 
-  test('It should use a custom length (short', () => {
+  test('It should use a custom length (short)', () => {
     const hash = new MikroHash().hash(id, 8);
     expect(hash.length).toBe(8);
   });
@@ -52,19 +87,25 @@ describe('Hash length', () => {
   });
 
   test('It should have a length that is no more than 44 for base64url encoding', () => {
-    expect(() => new MikroHash().hash(id, 45)).toThrowError();
+    expect(() => new MikroHash().hash(id, 45)).toThrowError(LengthNotWithinBoundsError);
   });
 
   test('It should have a length that is no more than 44 for base64 encoding', () => {
-    expect(() => new MikroHash({ encoding: 'base64' }).hash(id, 45)).toThrowError();
+    expect(() => new MikroHash({ encoding: 'base64' }).hash(id, 45)).toThrowError(
+      LengthNotWithinBoundsError
+    );
   });
 
   test('It should have a length that is no more than 64 for hex encoding', () => {
-    expect(() => new MikroHash({ encoding: 'hex' }).hash(id, 65)).toThrowError();
+    expect(() => new MikroHash({ encoding: 'hex' }).hash(id, 65)).toThrowError(
+      LengthNotWithinBoundsError
+    );
   });
 
   test('It should have a length that is no more than 32 for binary encoding', () => {
-    expect(() => new MikroHash({ encoding: 'binary' }).hash(id, 33)).toThrowError();
+    expect(() => new MikroHash({ encoding: 'binary' }).hash(id, 33)).toThrowError(
+      LengthNotWithinBoundsError
+    );
   });
 });
 
@@ -86,13 +127,13 @@ describe('Setting hash encoding', () => {
   test('It should set a binary encoding', () => {
     const mikrohash = new MikroHash();
     mikrohash.setEncoding('binary');
-    const binaryHash = mikrohash.hash(id) as any;
-    const hashBuffer = Buffer.from(binaryHash, 'binary');
-    expect(hashBuffer.toString('hex')).toBe('6ca13d52ca70c883e0f0bb101e425a89');
+    const binaryHash = mikrohash.hash(id);
+    expect(Buffer.isBuffer(binaryHash)).toBe(true);
+    expect((binaryHash as Buffer).toString('hex')).toBe('6ca13d52ca70c883e0f0bb101e425a89');
   });
 
   test('It should not allow unknown encodings', () => {
-    // @ts-ignore
+    // @ts-expect-error Deliberately passing an invalid encoding
     expect(() => new MikroHash().setEncoding('abc')).toThrowError(InvalidEncodingError);
   });
 });

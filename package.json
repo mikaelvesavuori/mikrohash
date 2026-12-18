@@ -1,17 +1,25 @@
 {
   "name": "mikrohash",
   "description": "MikroHash is a simple, zero-dependency, tested way to hash string values to hex, base64, URL-safe base64, or binary.",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "Mikael Vesavuori",
   "license": "MIT",
   "type": "module",
   "main": "lib/index.cjs",
   "module": "lib/index.js",
+  "types": "lib/index.d.ts",
   "exports": {
     ".": {
-      "require": "./lib/index.cjs",
-      "import": "./lib/index.js"
-    }
+      "import": {
+        "types": "./lib/index.d.ts",
+        "default": "./lib/index.js"
+      },
+      "require": {
+        "types": "./lib/index.d.cts",
+        "default": "./lib/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "repository": {
     "type": "git",
@@ -27,15 +35,18 @@
     "url": "https://github.com/mikaelvesavuori/mikrohash/issues"
   },
   "homepage": "https://github.com/mikaelvesavuori/mikrohash#readme",
+  "engines": {
+    "node": ">=20"
+  },
   "files": [
     "/lib",
     "!/lib/**/*.map",
     "!/tests"
   ],
   "scripts": {
-    "start": "npx ts-node src/index.ts",
-    "test": "npx vitest run --coverage",
-    "test:watch": "npx vitest",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
     "build": "npm run clean && tsup src --format esm,cjs --dts && mv dist lib",
     "clean": "rm -rf lib && rm -rf dist",
     "package": "npm pack",
@@ -43,21 +54,21 @@
     "prepare": "husky",
     "docs": "npm run docs:clean && npm run docs:typedoc",
     "docs:clean": "rm -rf docs",
-    "docs:typedoc": "npx typedoc --entryPoints src --entryPointStrategy expand --exclude '**/*+(test).ts' --externalPattern 'node_modules/**/*' --excludeExternals --out docs/"
+    "docs:typedoc": "typedoc --entryPoints src --entryPointStrategy expand --exclude '**/*+(test).ts' --externalPattern 'node_modules/**/*' --excludeExternals --out docs/"
   },
   "devDependencies": {
-    "@types/node": "latest",
-    "@typescript-eslint/eslint-plugin": "latest",
-    "@typescript-eslint/parser": "latest",
-    "@vitest/coverage-v8": "latest",
-    "eslint": "8",
-    "eslint-config-prettier": "latest",
-    "eslint-plugin-prettier": "latest",
-    "husky": "latest",
-    "prettier": "latest",
-    "tsup": "latest",
-    "typescript": "5",
-    "typedoc": "latest",
-    "vitest": "latest"
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "husky": "^9.1.7",
+    "prettier": "^3.10.3",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "typedoc": "^0.28.20",
+    "vitest": "^5.1.2"
   }
 }
