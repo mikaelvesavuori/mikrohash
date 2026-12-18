@@ -4,8 +4,6 @@
 
 ![Build Status](https://github.com/mikaelvesavuori/mikrohash/workflows/main/badge.svg)
 
-[![codecov](https://codecov.io/gh/mikaelvesavuori/mikrohash/graph/badge.svg?token=02721R3RGK)](https://codecov.io/gh/mikaelvesavuori/mikrohash)
-
 Why wouldn't you just write your own hashing utility? You could! Node.js already has tools for this (which MikroHash uses), but for some of us it's not crystal-clear how they work or how to get around somewhat opaque cases. The goal of MikroHash is simply to ease your life so you have to deal with less frustration when you need hashing.
 
 - Dead easy
